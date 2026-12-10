@@ -30,6 +30,10 @@ The agent guide sets an initial target of approximately **2 vCPU and 6 GB RAM**.
 
 Never commit real credentials. See [isolated egress profile](../deploy/EGRESS_SECURITY.md) for the reference network topology and remaining deployment gates.
 
+## MCP HTTP transport security
+
+The Streamable HTTP server enables MCP SDK DNS-rebinding protection explicitly. Its Host and Origin allowlists contain only the Compose service/container DNS names and loopback names on port 8000; do not replace these with wildcards. When changing the Compose service name, container name, or port, update `TransportSecuritySettings` and its regression test together. The MCP endpoint is internal-only and must not be published directly to the public internet.
+
 ## Observability
 
 Track request count, latency, errors, cancellation; provider latency/throttling/retries; acquisition bytes and host budgets; extraction success/yield/failure; evidence and claim counts by status; database health and storage growth; worker resource use and queue depth if applicable. Use correlation IDs across MCP request, provider operation, artifact, evidence, and claim. Redact sensitive data.

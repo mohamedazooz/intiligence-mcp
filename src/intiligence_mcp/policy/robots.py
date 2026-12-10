@@ -9,7 +9,7 @@ import json
 import secrets
 import time
 from typing import Any
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import quote, unquote, urlparse, urlsplit, urlunparse, urlunsplit
 from urllib.robotparser import RobotFileParser
 
 from intiligence_mcp.acquisition.http import AcquisitionError, fetch_response
@@ -88,7 +88,42 @@ class RobotsPolicy:
     def _allowed(
         self, url: str, parser: RobotFileParser | None, allow_all: bool
     ) -> bool:
-        return allow_all if parser is None else parser.can_fetch(settings.user_agent, url)
+        if parser is None:
+            return allow_all
+        if parser.disallow_all:
+            return False
+        if parser.allow_all:
+            return True
+        entry = next(
+            (
+                candidate
+                for candidate in parser.entries
+                if candidate.applies_to(settings.user_agent)
+            ),
+            parser.default_entry,
+        )
+        if entry is None:
+            return True
+        parsed_url = urlparse(unquote(url))
+        filename = quote(
+            urlunparse(
+                ("", "", parsed_url.path, parsed_url.params, parsed_url.query, parsed_url.fragment)
+            )
+        ) or "/"
+        # RFC 9309 longest-match: stdlib RobotFileParser.can_fetch returns the
+        # first matching rule, so an explicit longer Allow under a Disallow
+        # prefix would be ignored. Pick the longest matching rule instead;
+        # on ties Allow wins.
+        best_length = -1
+        allowed = True
+        for line in entry.rulelines:
+            if not line.applies_to(filename):
+                continue
+            length = 0 if line.path == "*" else len(line.path)
+            if length > best_length or (length == best_length and line.allowance):
+                best_length = length
+                allowed = line.allowance
+        return allowed if best_length >= 0 else True
 
     async def _fetch_policy(self, robots_url: str) -> tuple[int, str]:
         try:

@@ -4,6 +4,7 @@ import sys
 from typing import BinaryIO
 
 from mcp.server.fastmcp import FastMCP
+from mcp.server.transport_security import TransportSecuritySettings
 
 from intiligence_mcp.acquisition.captcha.detector import detect_challenge
 from intiligence_mcp.acquisition.captcha.escalation import escalate_challenge
@@ -23,7 +24,24 @@ _evidence_store = EvidenceStore(settings.source_registry_path)
 _claim_ledger = ClaimLedger(settings.source_registry_path)
 _indicator_store = IndicatorStore(settings.source_registry_path)
 
-mcp = FastMCP("Intiligence MCP")
+mcp = FastMCP(
+    "Intiligence MCP",
+    transport_security=TransportSecuritySettings(
+        enable_dns_rebinding_protection=True,
+        allowed_hosts=[
+            "intiligence-mcp:8000",
+            "mpa-intiligence-mcp:8000",
+            "localhost:8000",
+            "127.0.0.1:8000",
+        ],
+        allowed_origins=[
+            "http://intiligence-mcp:8000",
+            "http://mpa-intiligence-mcp:8000",
+            "http://localhost:8000",
+            "http://127.0.0.1:8000",
+        ],
+    ),
+)
 
 
 @mcp.tool()
